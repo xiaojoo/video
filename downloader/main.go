@@ -40,6 +40,10 @@ func main() {
 	castAudio := flag.Int("cast-audio", 192, "audio bitrate in kbit/s; browsers cannot decode DTS")
 	castCap := flag.Float64("cast-cap", 0, "re-encode video to this Mbit/s ceiling (0 sends the source bytes)")
 	castRTC := flag.Float64("cast-rtc-b", 6, "Mbit/s for the WebRTC path, which always re-encodes (no B-frames)")
+	parent := flag.Int("parent", 0, "stop the cast when the process with this pid is gone (the shell crashed or was killed)")
+	castPaused := flag.Bool("cast-paused", false, "start the cast held, because the host's own player is paused")
+	castDur := flag.Float64("cast-duration", 0, "length of the film in seconds, for the viewer's total-time label")
+	castFps := flag.Float64("cast-fps", 0, "frame rate of the film, for the viewer's frame counter")
 	flag.Parse()
 
 	if *mode == "cast" {
@@ -54,6 +58,7 @@ func main() {
 			Source: *src, At: *castAt, FFmpeg: findFFmpeg(*castFFmpeg), Dir: dir,
 			Title: *castTitle, SegSec: *castSeg, ListSize: *castList,
 			AudioKB: *castAudio, VideoCapMB: *castCap, RTCVideoMB: *castRTC,
+			ParentPID: *parent, Paused: *castPaused, Duration: *castDur, FPS: *castFps,
 		}, *httpAddr)
 		if err != nil {
 			die("cast: %v", err)

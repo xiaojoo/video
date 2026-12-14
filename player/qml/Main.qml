@@ -110,9 +110,24 @@ Window {
                 if (tracks[i].selected)
                     cur = i;
             }
-            picker.show(item, tracks.map(t => t.label), cur, at, inset);
-            win.pickerApply = (i) => playerCore.selectTrack(name === "cc" ? "sub" : "audio",
-                                                            tracks[i].id);
+            // The two channel lines ride along with the audio tracks, because that is the
+            // menu a person opens when the sound is not what they expected, and a switch
+            // anywhere else is a switch they never find. 5.1 films put the dialogue in the
+            // centre; on a machine whose endpoint says 5.1 but has no centre speaker, the
+            // six-channel delivery is what loses it - folding it into the pair is the fix.
+            const chans = name === "audioTrack"
+                ? ["声道：自动（送 5.1 就给 5.1）", "声道：立体声下混（中置并进左右）"]
+                : [];
+            if (chans.length > 0 && playerCore.downmix)
+                cur = tracks.length + 1;
+            picker.show(item, tracks.map(t => t.label).concat(chans), cur, at, inset);
+            win.pickerApply = (i) => {
+                if (i < tracks.length) {
+                    playerCore.selectTrack(name === "cc" ? "sub" : "audio", tracks[i].id);
+                    return;
+                }
+                playerCore.setDownmix(i === tracks.length + 1);
+            };
         }
     }
     readonly property bool keepUi: shellKeepUi === true
@@ -246,7 +261,7 @@ Window {
         const src = playerCore.mediaUrl;
         if (!src.length)
             return;
-        if (cast.start(src, playerCore.position, playerCore.mediaTitle))
+        if (cast.start(src, playerCore.position, playerCore.mediaTitle, playerCore.paused))
             cast.copyToClipboard();
     }
 
@@ -1296,6 +1311,7 @@ Window {
                 const v = cast.status.viewers || {};
                 return (v.a | 0) + (v.b | 0) + (v.c | 0);
             }
+            rtcOn: cast.rtc
             hasMedia: playerCore.hasMedia
             onAction: (what) => win.act(what)
             onVolumePicked: (pct) => playerCore.setVolume(pct)
@@ -1327,7 +1343,8 @@ Window {
             // watching this machine, not one file. Cast::start stops the old one first.
             function onMediaUrlChanged() {
                 if (cast.active && playerCore.mediaUrl.length)
-                    cast.start(playerCore.mediaUrl, playerCore.position, playerCore.mediaTitle);
+                    cast.start(playerCore.mediaUrl, playerCore.position,
+                               playerCore.mediaTitle, playerCore.paused);
             }
         }
 
@@ -1427,6 +1444,18 @@ Window {
     Shortcut { sequence: "P"; enabled: win.page === "player"; onActivated: win.act("playlist") }
     Shortcut { sequence: "M"; enabled: win.page === "player"; onActivated: win.act("mute") }
     Shortcut { sequence: "T"; enabled: win.page === "player"; onActivated: win.act("cast") }
+    // R moves the room between the two trades, and the cast cell's bubble names it.
+    // Mid-cast it also re-copies the address: the line he pastes into the group chat
+    // carries the choice in its query, so a stale one invites the wrong path.
+    Shortcut {
+        sequence: "R"
+        enabled: win.page === "player"
+        onActivated: {
+            cast.rtc = !cast.rtc;
+            if (cast.active)
+                cast.copyToClipboard();
+        }
+    }
     // F is the only entry left that goes to true fullscreen (over the task bar);
     // the double-click and the expand cell both hand the window to Windows' own
     // maximise so all of them land on the same rect.

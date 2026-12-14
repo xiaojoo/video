@@ -538,6 +538,15 @@ int main(int argc, char *argv[])
                      });
     QMetaObject::invokeMethod(&app, pumpCovers, Qt::QueuedConnection);
 
+    // The room mirrors this file, so the two numbers the viewer's chrome needs - the
+    // length for its transport line and the rate for its frame counter - are handed to
+    // Cast as mpv reports them. Done here rather than as a QML binding so the shell
+    // stays out of it: the values are needed at the moment 投屏 is pressed, not on paint.
+    QObject::connect(&player, &PlayerCore::durationChanged, &cast,
+                     [&player, &cast] { cast.setDuration(player.duration()); });
+    QObject::connect(&player, &PlayerCore::fpsChanged, &cast,
+                     [&player, &cast] { cast.setFps(player.fps()); });
+
     // The film name goes into the system caption through Window.title in Main.qml -
     // there is only one window now, so Qt is the only writer.
 

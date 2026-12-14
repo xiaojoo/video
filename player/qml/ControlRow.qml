@@ -36,6 +36,9 @@ Item {
     property bool castOn: false
     property int castViewers: 0
     property string castUrl: ""
+    // Which of the two trades the room is on: byte-passthrough (free, a fragment of
+    // delay) or WebRTC (one frame, an encoder on this machine). `R` moves it.
+    property bool rtcOn: false
     // Set by the shell: with nothing loaded there is nothing to cast, and the cell goes
     // grey the same way the chapter jumps do.
     property bool hasMedia: false
@@ -255,8 +258,10 @@ Item {
         Cell { name: "menu";   x: row.xOf(row.leftOrder[row.tier], "menu", row.pitchL); tipText: "打开媒体库" }
         Cell { name: "cast";   visible: row.shown(row.leftOrder[row.tier], "cast")
                x: row.xOf(row.leftOrder[row.tier], "cast", row.pitchL); live: row.castLive
-               tipText: row.castOn ? "停止投屏" : "投屏"
-               tipKeys: row.castOn ? (row.castUrl + " · " + row.castViewers + " 人在看") : "T" }
+               tipText: row.castOn ? (row.rtcOn ? "停止投屏 · 实时" : "停止投屏") : "投屏"
+               tipKeys: row.castOn ? (row.castUrl + " · " + row.castViewers + " 人在看 · R "
+                                     + (row.rtcOn ? "取字节" : "实时"))
+                                    : "T 投屏 · R " + (row.rtcOn ? "实时已开" : "实时已关") }
         Cell { name: "cc";     visible: row.shown(row.leftOrder[row.tier], "cc")
                x: row.xOf(row.leftOrder[row.tier], "cc", row.pitchL); hasMenu: true
                live: row.subCount > 0

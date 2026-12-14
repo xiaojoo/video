@@ -17,6 +17,7 @@ class PlayerCore final : public QObject
     Q_PROPERTY(bool hasMedia READ hasMedia NOTIFY hasMediaChanged)
     Q_PROPERTY(double position READ position NOTIFY positionChanged)
     Q_PROPERTY(double duration READ duration NOTIFY durationChanged)
+    Q_PROPERTY(double fps READ fps NOTIFY fpsChanged)
     Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged)
     // The speaker glyph has to say "muted", so the shell needs the state and not just
     // the command that flips it.
@@ -30,6 +31,7 @@ class PlayerCore final : public QObject
     Q_PROPERTY(QString mediaTitle READ mediaTitle NOTIFY mediaTitleChanged)
     Q_PROPERTY(QString mediaUrl READ mediaUrl NOTIFY mediaUrlChanged)
     Q_PROPERTY(double volume READ volume NOTIFY volumeChanged)
+    Q_PROPERTY(bool downmix READ downmix WRITE setDownmix NOTIFY downmixChanged)
     Q_PROPERTY(double speed READ speed NOTIFY speedChanged)
     Q_PROPERTY(QString hwdecCurrent READ hwdecCurrent NOTIFY hwdecCurrentChanged)
     Q_PROPERTY(QString videoCodec READ videoCodec NOTIFY videoCodecChanged)
@@ -54,6 +56,7 @@ public:
     bool hasMedia() const { return m_hasMedia; }
     double position() const { return m_position; }
     double duration() const { return m_duration; }
+    double fps() const { return m_fps; }
     bool paused() const { return m_paused; }
     bool muted() const { return m_muted; }
     int chapter() const { return m_chapter; }
@@ -68,6 +71,7 @@ public:
                                   : (m_discTitle.isEmpty() ? m_mediaTitle : m_discTitle); }
     QString mediaUrl() const { return m_mediaUrl; }
     double volume() const { return m_volume; }
+    bool downmix() const { return m_downmix; }
     double speed() const { return m_speed; }
     QVariantList audioTracks() const { return m_audioTracks; }
     QVariantList subTracks() const { return m_subTracks; }
@@ -82,6 +86,7 @@ public:
     Q_INVOKABLE void togglePause();
     Q_INVOKABLE void seekTo(double seconds);
     Q_INVOKABLE void setVolume(double percent);
+    Q_INVOKABLE void setDownmix(bool on);
     Q_INVOKABLE void setSpeed(double rate);
     // kind is "audio" or "sub"; id 0 on a subtitle means "turn them off".
     Q_INVOKABLE void selectTrack(const QString &kind, int id);
@@ -101,12 +106,14 @@ signals:
     void endOfFile();
     void positionChanged();
     void durationChanged();
+    void fpsChanged();
     void pausedChanged();
     void mutedChanged();
     void chapterChanged();
     void mediaTitleChanged();
     void mediaUrlChanged();
     void volumeChanged();
+    void downmixChanged();
     void speedChanged();
     void tracksChanged();
     void hwdecCurrentChanged();
@@ -130,6 +137,7 @@ private:
     bool m_eof = false;
     double m_position = 0.0;
     double m_duration = 0.0;
+    double m_fps = 0.0;
     bool m_paused = false;
     bool m_muted = false;
     double m_videoAspect = 0.0;
@@ -149,6 +157,7 @@ private:
     QString m_blurayFallback;
     bool m_blurayPending = false;
     double m_volume = 100.0;
+    bool m_downmix = false;
     double m_speed = 1.0;
     // Each entry is { id, label, selected }, already narrowed to one kind.
     QVariantList m_audioTracks;

@@ -9,6 +9,7 @@
 #include <QUrl>
 #include <QMetaObject>
 #include <QPointer>
+#include <QSettings>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
@@ -32,6 +33,15 @@ PlayerCore::PlayerCore(QObject *parent) : QObject(parent)
     set("vo", "libmpv");
     set("gpu-api", "d3d11");
     set("hwdec", "d3d11va-copy");
+    // A 5.1 film puts the dialogue in the centre channel. When the endpoint is configured
+    // as 5.1 but there is no centre speaker to put it on, that channel is simply never
+    // heard and what is left is the score and the effects - measured on 盗梦空间: the
+    // speech band sits 3.1-5.2 dB higher in the centre than in the sides, and folding it
+    // into the pair (Lo/Ro) brings back 4.0-4.7 dB of it. mpv hands the device six
+    // channels by default, so this is the one switch that decides whether the centre has
+    // somewhere to go.
+    m_downmix = QSettings().value(QStringLiteral("audio/downmix"), false).toBool();
+    set("audio-channels", m_downmix ? "stereo" : "auto");
     set("terminal", getenv("PLAYERUI_MPV_LOG") ? "yes" : "no");
     set("keep-open", "yes");
     // mpv paints subtitles into the picture, i.e. underneath our scrim, so
@@ -55,6 +65,7 @@ PlayerCore::PlayerCore(QObject *parent) : QObject(parent)
 
     mpv_observe_property(m_mpv, 0, "time-pos", MPV_FORMAT_DOUBLE);
     mpv_observe_property(m_mpv, 0, "duration", MPV_FORMAT_DOUBLE);
+    mpv_observe_property(m_mpv, 0, "video-fps", MPV_FORMAT_DOUBLE);
     mpv_observe_property(m_mpv, 0, "pause", MPV_FORMAT_FLAG);
     // The only end-of-playback signal this app can use: keep-open is on, so a film that
     // runs out is never unloaded and MPV_EVENT_END_FILE does not fire for it. Measured on
@@ -195,6 +206,9 @@ void PlayerCore::onPropertyChange(void *propPtr)
     } else if (!std::strcmp(n, "duration") && p->format == MPV_FORMAT_DOUBLE) {
         m_duration = *static_cast<double *>(p->data);
         emit durationChanged();
+    } else if (!std::strcmp(n, "video-fps") && p->format == MPV_FORMAT_DOUBLE) {
+        m_fps = *static_cast<double *>(p->data);
+        emit fpsChanged();
     } else if (!std::strcmp(n, "eof-reached") && p->format == MPV_FORMAT_FLAG) {
         // Rising edge only: the property stays true while the last frame is held, and a
         // repeat would skip the next entry as well.
@@ -586,6 +600,23 @@ void PlayerCore::setVolume(double percent)
     double v = percent;
     qInfo("volume -> %.1f", v);
     mpv_set_property(m_mpv, "volume", MPV_FORMAT_DOUBLE, &v);
+}
+
+void PlayerCore::setDownmix(bool on)
+{
+    if (on == m_downmix)
+        return;
+    m_downmix = on;
+    QSettings().setValue(QStringLiteral("audio/downmix"), on);
+    // Checked, because an option mpv will not change at runtime is exactly the failure
+    // this whole feature is about: the switch would look picked while the audio kept
+    // arriving in six channels.
+    const int rc = m_mpv ? mpv_set_property_string(m_mpv, "audio-channels",
+                                                   on ? "stereo" : "auto") : -1;
+    qInfo("downmix -> %d audio-channels rc=%d", on ? 1 : 0, rc);
+    if (rc < 0 && m_mpv)
+        qWarning("audio-channels -> %s", mpv_error_string(rc));
+    emit downmixChanged();
 }
 
 void PlayerCore::setSpeed(double rate)
