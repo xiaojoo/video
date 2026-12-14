@@ -1,13 +1,13 @@
 ﻿; Player 安装包：ISCC.exe playerui.iss
-; 输入 = dist\Player-0.1.0-win64（windeployqt 补齐之后的自包含目录）
-; 产物 = dist\Player-Setup-0.1.0.exe
+; 输入 = dist\Player-0.2.0-win64（windeployqt 补齐之后的自包含目录）
+; 产物 = dist\Player-Setup-0.2.0.exe
 
 #define MyAppName "Player"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.2.0"
 #define MyAppPublisher "hxttxiao"
 #define MyAppExeName "Player.exe"
 #define RepoRoot "..\..\"
-#define StageDir "..\..\dist\Player-0.1.0-win64"
+#define StageDir "..\..\dist\Player-0.2.0-win64"
 
 [Setup]
 AppId={{5087C9E7-2DDD-407C-8347-9561B266C977}
@@ -36,7 +36,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 MinVersion=10.0
-VersionInfoVersion=0.1.0.0
+VersionInfoVersion=0.2.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}
